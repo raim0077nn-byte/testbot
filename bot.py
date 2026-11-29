@@ -1,7 +1,7 @@
 import io, json, os, random
 from aiogram import F, Router
 from aiogram.filters import Command, CommandStart
-from aiogram.types import InlineKeyboardButton as Btn, InlineKeyboardMarkup as KB, WebAppInfo
+from aiogram.types import InlineKeyboardButton as Btn, InlineKeyboardMarkup as KB, WebAppInfo, KeyboardButton, ReplyKeyboardMarkup
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 import db
 
@@ -9,12 +9,39 @@ r = Router()
 L = "ABCD"
 ADMINS = {int(i) for i in os.getenv("ADMIN_IDS", "").split(",") if i.strip()}
 
+def get_menu_keyboard():
+    url = os.getenv("WEBAPP_URL", "")
+    if url.startswith("https"):
+        return ReplyKeyboardMarkup(
+            keyboard=[[KeyboardButton(text="📝 Testni ochish", web_app=WebAppInfo(url=url.rstrip("/") + "/app"))]],
+            resize_keyboard=True
+        )
+    return ReplyKeyboardMarkup(
+        keyboard=[[KeyboardButton(text="📝 Testni ochish")]],
+        resize_keyboard=True
+    )
+
 @r.message(CommandStart())
 async def start(m):
     reg(m.from_user)
     url = os.getenv("WEBAPP_URL", "")
+    menu_kb = get_menu_keyboard()
     if url.startswith("https"):
-        return await m.answer(f"Salom, {m.from_user.first_name}! Testni ochish uchun tugmani bosing. Word (.docx) fayl yuborsangiz, u ham testga aylanadi.", reply_markup=KB(inline_keyboard=[[Btn(text="Testni ochish", web_app=WebAppInfo(url=url.rstrip("/") + "/app"))]]))
+        return await m.answer(f"Salom, {m.from_user.first_name}! Testni ochish uchun tugmani bosing. Word (.docx) fayl yuborsangiz, u ham testga aylanadi.", reply_markup=menu_kb)
+    banks = db.q("SELECT b.id, b.name, COUNT(q.id) n FROM banks b JOIN questions q ON q.bank_id=b.id WHERE b.active=1 AND b.owner IS NULL GROUP BY b.id")
+    if not banks:
+        return await m.answer("Hozircha testlar yo'q.", reply_markup=menu_kb)
+    kb = InlineKeyboardBuilder()
+    for b in banks:
+        kb.button(text=f"{b['name']} ({b['n']})", callback_data=f"b:{b['id']}")
+    await m.answer("Testni tanlang:", reply_markup=kb.adjust(1).as_markup())
+    await m.answer("Menyudan ham ochishingiz mumkin 👇", reply_markup=menu_kb)
+
+@r.message(F.text == "📝 Testni ochish")
+async def menu_test(m):
+    url = os.getenv("WEBAPP_URL", "")
+    if url.startswith("https"):
+        return
     banks = db.q("SELECT b.id, b.name, COUNT(q.id) n FROM banks b JOIN questions q ON q.bank_id=b.id WHERE b.active=1 AND b.owner IS NULL GROUP BY b.id")
     if not banks:
         return await m.answer("Hozircha testlar yo'q.")
