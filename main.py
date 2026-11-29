@@ -77,29 +77,29 @@ async def upload(name: str = Form(""), file: UploadFile = File(...)):
 @app.patch("/api/banks/{i}", dependencies=A)
 def patch_bank(i: int, b: BankPatch):
     if b.name is not None:
-        db.x("UPDATE banks SET name=? WHERE id=?", b.name, i)
+        db.x("UPDATE banks SET name=%s WHERE id=%s", b.name, i)
     if b.active is not None:
-        db.x("UPDATE banks SET active=? WHERE id=?", b.active, i)
+        db.x("UPDATE banks SET active=%s WHERE id=%s", b.active, i)
     return {}
 
 @app.delete("/api/banks/{i}", dependencies=A)
 def del_bank(i: int):
-    db.x("DELETE FROM questions WHERE bank_id=?", i)
-    db.x("DELETE FROM banks WHERE id=?", i)
+    db.x("DELETE FROM questions WHERE bank_id=%s", i)
+    db.x("DELETE FROM banks WHERE id=%s", i)
     return {}
 
 @app.get("/api/banks/{i}/questions", dependencies=A)
 def questions(i: int):
-    return db.q("SELECT * FROM questions WHERE bank_id=? ORDER BY id", i)
+    return db.q("SELECT * FROM questions WHERE bank_id=%s ORDER BY id", i)
 
 @app.put("/api/questions/{i}", dependencies=A)
 def put_q(i: int, b: Qn):
-    db.x("UPDATE questions SET text=?, o0=?, o1=?, o2=?, o3=? WHERE id=?", b.text, b.o0, b.o1, b.o2, b.o3, i)
+    db.x("UPDATE questions SET text=%s, o0=%s, o1=%s, o2=%s, o3=%s WHERE id=%s", b.text, b.o0, b.o1, b.o2, b.o3, i)
     return {}
 
 @app.delete("/api/questions/{i}", dependencies=A)
 def del_q(i: int):
-    db.x("DELETE FROM questions WHERE id=?", i)
+    db.x("DELETE FROM questions WHERE id=%s", i)
     return {}
 
 @app.get("/api/users", dependencies=A)
