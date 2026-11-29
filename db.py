@@ -2,11 +2,16 @@ import io, json, os, random
 import psycopg2
 from psycopg2.extras import RealDictCursor
 from psycopg2.pool import ThreadedConnectionPool
-from docparse import parse_docx
 
 # PostgreSQL connection pool
 DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/testbot")
-pool = ThreadedConnectionPool(1, 20, DATABASE_URL)
+
+try:
+    pool = ThreadedConnectionPool(1, 20, DATABASE_URL)
+except Exception as e:
+    print(f"PostgreSQL connection error: {e}")
+    print(f"DATABASE_URL: {DATABASE_URL}")
+    raise
 
 def get_conn():
     return pool.getconn()
@@ -129,6 +134,8 @@ def new_attempt(tg, bid, n):
     return aid
 
 def import_docx(data, name, filename, owner=None):
+    from docparse import parse_docx
+
     if not filename.lower().endswith(".docx"):
         raise ValueError("Faqat .docx fayl qabul qilinadi")
     if len(data) > 5_000_000:
