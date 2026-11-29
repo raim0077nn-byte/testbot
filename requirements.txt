@@ -3,3 +3,4 @@ uvicorn
 aiogram>=3.4
 python-docx
 python-multipart
+psycopg2-binary
