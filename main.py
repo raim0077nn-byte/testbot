@@ -17,6 +17,13 @@ async def life(_):
     if bot:
         dp = Dispatcher()
         dp.include_router(botmod.r)
+        # Set menu button
+        url = os.getenv("WEBAPP_URL", "")
+        if url.startswith("https"):
+            from aiogram.types import MenuButtonWebApp, WebAppInfo
+            await bot.set_chat_menu_button(
+                menu_button=MenuButtonWebApp(text="Testni ochish", web_app=WebAppInfo(url=url.rstrip("/") + "/app"))
+            )
         task = asyncio.create_task(dp.start_polling(bot))
     yield
     if task:
