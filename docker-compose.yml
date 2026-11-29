@@ -22,11 +22,7 @@ services:
       postgres:
         condition: service_healthy
     environment:
-      DB_HOST: postgres
-      DB_PORT: 5432
-      DB_NAME: testbot
-      DB_USER: postgres
-      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      DATABASE_URL: postgresql://postgres:${DB_PASSWORD:-postgres}@postgres:5432/testbot
     restart: unless-stopped
 
   caddy:            # avtomatik https (Telegram Mini App uchun shart): docker compose --profile https up -d

@@ -5,14 +5,8 @@ from psycopg2.pool import ThreadedConnectionPool
 from docparse import parse_docx
 
 # PostgreSQL connection pool
-pool = ThreadedConnectionPool(
-    1, 20,
-    host=os.getenv("DB_HOST", "localhost"),
-    port=int(os.getenv("DB_PORT", "5432")),
-    database=os.getenv("DB_NAME", "testbot"),
-    user=os.getenv("DB_USER", "postgres"),
-    password=os.getenv("DB_PASSWORD", "")
-)
+DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/testbot")
+pool = ThreadedConnectionPool(1, 20, DATABASE_URL)
 
 def get_conn():
     return pool.getconn()
