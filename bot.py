@@ -25,7 +25,7 @@ async def start(m):
 
 @r.message(Command("stats"))
 async def stats(m):
-    rows = db.q("SELECT score, total FROM attempts WHERE tg_id=? AND done=1 ORDER BY id DESC LIMIT 5", m.from_user.id)
+    rows = db.q("SELECT score, total FROM attempts WHERE tg_id=%s AND done=1 ORDER BY id DESC LIMIT 5", m.from_user.id)
     await m.answer("\n".join(f"{x['score']}/{x['total']} ({round(100 * x['score'] / x['total'])}%)" for x in rows) or "Hali test topshirmagansiz.")
 
 @r.message(Command("admin"))
@@ -49,24 +49,24 @@ async def pick(c):
 @r.callback_query(F.data.startswith("s:"))
 async def begin(c):
     _, bid, n = c.data.split(":")
-    qs = db.q("SELECT id FROM questions WHERE bank_id=?", int(bid))
+    qs = db.q("SELECT id FROM questions WHERE bank_id=%s", int(bid))
     random.shuffle(qs)
     qs = qs[: int(n) or len(qs)]
     if not qs:
         return await c.answer("Savollar yo'q", show_alert=True)
-    aid = db.x("INSERT INTO attempts(tg_id,bank_id,total) VALUES(?,?,?)", c.from_user.id, int(bid), len(qs))
+    aid = db.x("INSERT INTO attempts(tg_id,bank_id,total) VALUES(%s,%s,%s)", c.from_user.id, int(bid), len(qs))
     for i, qq in enumerate(qs):
         p = [0, 1, 2, 3]
         random.shuffle(p)  # o0 = to'g'ri javob; joyi har safar aralashadi
-        db.x("INSERT INTO aq(attempt_id,pos,qid,perm) VALUES(?,?,?,?)", aid, i, qq["id"], json.dumps(p))
+        db.x("INSERT INTO aq(attempt_id,pos,qid,perm) VALUES(%s,%s,%s,%s)", aid, i, qq["id"], json.dumps(p))
     await show(c.message, aid, 0)
     await c.answer()
 
 async def show(msg, aid, pos):
-    a = db.q("SELECT total FROM attempts WHERE id=?", aid)[0]
+    a = db.q("SELECT total FROM attempts WHERE id=%s", aid)[0]
     if pos >= a["total"]:
         return await finish(msg, aid)
-    row = db.q("SELECT q.*, aq.perm FROM aq JOIN questions q ON q.id=aq.qid WHERE aq.attempt_id=? AND aq.pos=?", aid, pos)[0]
+    row = db.q("SELECT q.*, aq.perm FROM aq JOIN questions q ON q.id=aq.qid WHERE aq.attempt_id=%s AND aq.pos=%s", aid, pos)[0]
     p = json.loads(row["perm"])
     text = f"Savol {pos + 1}/{a['total']}\n\n{row['text']}\n\n" + "\n\n".join(f"{L[i]}) {row['o%d' % k]}" for i, k in enumerate(p))
     kb = InlineKeyboardBuilder()
@@ -77,20 +77,20 @@ async def show(msg, aid, pos):
 @r.callback_query(F.data.startswith("a:"))
 async def answer(c):
     aid, pos, i = map(int, c.data[2:].split(":"))
-    row = db.q("SELECT aq.perm, aq.chosen, a.tg_id FROM aq JOIN attempts a ON a.id=aq.attempt_id WHERE aq.attempt_id=? AND aq.pos=?", aid, pos)
+    row = db.q("SELECT aq.perm, aq.chosen, a.tg_id FROM aq JOIN attempts a ON a.id=aq.attempt_id WHERE aq.attempt_id=%s AND aq.pos=%s", aid, pos)
     if not row or row[0]["tg_id"] != c.from_user.id or row[0]["chosen"] is not None:
         return await c.answer()
     k = json.loads(row[0]["perm"])[i]
-    db.x("UPDATE aq SET chosen=? WHERE attempt_id=? AND pos=?", k, aid, pos)
+    db.x("UPDATE aq SET chosen=%s WHERE attempt_id=%s AND pos=%s", k, aid, pos)
     if k == 0:
-        db.x("UPDATE attempts SET score=score+1 WHERE id=?", aid)
+        db.x("UPDATE attempts SET score=score+1 WHERE id=%s", aid)
     await c.answer("✅" if k == 0 else "❌")
     await show(c.message, aid, pos + 1)
 
 async def finish(msg, aid):
-    a = db.q("SELECT * FROM attempts WHERE id=?", aid)[0]
-    db.x("UPDATE attempts SET done=1 WHERE id=?", aid)
-    wrong = db.q("SELECT q.text, q.o0 FROM aq JOIN questions q ON q.id=aq.qid WHERE aq.attempt_id=? AND aq.chosen!=0 ORDER BY aq.pos", aid)
+    a = db.q("SELECT * FROM attempts WHERE id=%s", aid)[0]
+    db.x("UPDATE attempts SET done=1 WHERE id=%s", aid)
+    wrong = db.q("SELECT q.text, q.o0 FROM aq JOIN questions q ON q.id=aq.qid WHERE aq.attempt_id=%s AND aq.chosen!=0 ORDER BY aq.pos", aid)
     await msg.edit_text(f"Natija: {a['score']}/{a['total']} ({round(100 * a['score'] / a['total'])}%)\nQayta boshlash: /start")
     buf = "Xatolar:\n\n" if wrong else ""
     for w in wrong:
@@ -103,7 +103,7 @@ async def finish(msg, aid):
         await msg.answer(buf)
 
 def reg(u):
-    db.x("INSERT INTO users(tg_id,name,username) VALUES(?,?,?) ON CONFLICT(tg_id) DO UPDATE SET name=excluded.name, username=excluded.username",
+    db.x("INSERT INTO users(tg_id,name,username) VALUES(%s,%s,%s) ON CONFLICT(tg_id) DO UPDATE SET name=excluded.name, username=excluded.username",
          u.id, u.full_name, u.username)
 
 @r.message(F.document)
