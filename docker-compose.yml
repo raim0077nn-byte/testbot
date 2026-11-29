@@ -1,0 +1,16 @@
+services:
+  testbot:
+    build: .
+    env_file: .env
+    ports: ["8000:8000"]
+    volumes: ["./data:/data"]
+    restart: unless-stopped
+  caddy:            # avtomatik https (Telegram Mini App uchun shart): docker compose --profile https up -d
+    image: caddy:2
+    profiles: ["https"]
+    command: caddy reverse-proxy --from ${DOMAIN} --to testbot:8000
+    ports: ["80:80", "443:443"]
+    volumes: ["caddy:/data"]
+    restart: unless-stopped
+volumes:
+  caddy:

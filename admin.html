@@ -1,0 +1,53 @@
+<!doctype html><html lang="uz"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Test Bot boshqaruvi</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap"><script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#f3f4ef;--sf:#fff;--s2:#e9ebe3;--ln:#e0e2da;--ink:#101116;--mut:#6a6f7d;--lime:#c6ff3d;--bad:#e5484d}
+:root.d{--bg:#0b0c10;--sf:#14161d;--s2:#1c1f28;--ln:#262a35;--ink:#f1f2f6;--mut:#8a8fa0;--bad:#ff6b78}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:500 15px/1.5 Manrope,system-ui,sans-serif}
+main{max-width:980px;margin:auto;padding:22px 16px 60px}h2{font-size:30px;letter-spacing:-.03em;font-weight:800;margin:0 0 18px}
+nav{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:18px;background:var(--sf);border:1px solid var(--ln);border-radius:16px;padding:5px;width:fit-content;max-width:100%}
+button,input,textarea{font:inherit;color:inherit}button{border:0;background:var(--s2);padding:9px 15px;border-radius:11px;cursor:pointer;font-weight:700;transition:transform .12s}button:active{transform:scale(.97)}
+nav button{background:none}nav button.on,button.p{background:var(--ink);color:var(--bg)}button.x{color:var(--bad)}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+input,textarea{width:100%;padding:11px 13px;border:1px solid var(--ln);border-radius:12px;background:var(--bg);margin:5px 0}
+.c{background:var(--sf);border:1px solid var(--ln);border-radius:20px;padding:16px;margin-bottom:12px}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}.g .c{margin:0}
+.g b{display:block;width:fit-content;font-size:36px;line-height:1.2;font-weight:800;letter-spacing:-.03em;background:linear-gradient(transparent 60%,var(--lime) 60%)}
+.g span,small{color:var(--mut)}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:10px 6px;border-bottom:1px solid var(--ln)}td button{margin:2px}
+.w{overflow-x:auto}dialog{border:1px solid var(--ln);border-radius:22px;background:var(--sf);color:var(--ink);width:min(560px,94vw)}dialog::backdrop{background:#0008}
+</style>
+<main><h2>Test Bot <span style="background:var(--lime);color:#101116;border-radius:9px;padding:1px 10px;font-size:15px;vertical-align:middle">admin</span></h2>
+<div id=lg class=c hidden><input id=pw type=password placeholder="Parol"><button class=p onclick=login()>Kirish</button></div>
+<div id=ap hidden><nav id=nv></nav><div id=v></div></div></main>
+<dialog id=d><form onsubmit="saveQ(event)"><textarea id=t rows=3 placeholder="Savol"></textarea><input id=o0 placeholder="To'g'ri javob (A)"><input id=o1 placeholder="Noto'g'ri 1"><input id=o2 placeholder="Noto'g'ri 2"><input id=o3 placeholder="Noto'g'ri 3"><button class=p>Saqlash</button> <button type=button onclick="d.close()">Bekor qilish</button></form></dialog>
+<script>
+const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let T=localStorage.t||'',cur='Statistika',eid=0,bk=0,Q={};
+window.Telegram?.WebApp?.ready();window.Telegram?.WebApp?.expand();
+if((window.Telegram?.WebApp?.colorScheme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'))=='dark')document.documentElement.classList.add('d');
+async function api(p,o={}){const h={'X-Token':T};if(o.json){h['Content-Type']='application/json';o.body=JSON.stringify(o.json)}
+const r=await fetch('/api'+p,{...o,headers:h}),d=await r.json().catch(()=>({}));
+if(r.status==401){$('#lg').hidden=false;$('#ap').hidden=true;throw 0}if(!r.ok){alert(d.detail||'Xatolik');throw 0}return d}
+async function login(){const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:$('#pw').value})});
+if(!r.ok)return alert("Parol noto'g'ri");T=(await r.json()).token;localStorage.t=T;$('#lg').hidden=true;go(cur)}
+const P={
+async Statistika(){const s=await api('/stats');return`<div class=g>${[['Foydalanuvchilar',s.users],['Banklar',s.banks],['Savollar',s.questions],['Topshirilgan testlar',s.attempts],["O'rtacha natija",(s.avg||0)+'%']].map(([k,v])=>`<div class=c><b>${v}</b><span>${k}</span></div>`).join('')}</div>`},
+async Banklar(){const b=await api('/banks');return`<div class=c><input id=bn placeholder="Bank nomi (ixtiyoriy)"><input id=bf type=file accept=.docx><button class=p onclick=upl()>Yuklash</button><br><small>5 ustunli jadval: savol va 4 variant. 1-variant to'g'ri javob.</small></div>
+<div class="c w"><table>${b.map(x=>`<tr><td>${E(x.name)}<br><small>${x.n} ta savol</small></td><td><button onclick="tog(${x.id},${x.active?0:1})">${x.active?'Faol':"O'chiq"}</button> <button onclick="rn(${x.id})">Nomi</button> <button onclick="sq(${x.id})">Savollar</button> <button class=x onclick="del(${x.id})">O'chirish</button></td></tr>`).join('')||'<tr><td>Bank yo\'q. Yuqoridan .docx yuklang.</td></tr>'}</table></div><div id=ql></div>`},
+async Foydalanuvchilar(){const u=await api('/users');return`<div class="c w"><table><tr><th>Ism<th>Testlar<th>O'rtacha</tr>${u.map(x=>`<tr><td>${E(x.name)}<br><small>${x.username?'@'+E(x.username):x.tg_id}</small><td>${x.tests}<td>${x.avg??'-'}${x.avg==null?'':'%'}</tr>`).join('')}</table></div>`},
+async Sozlamalar(){const s=await api('/settings');return`<div class=c>Standart savollar soni<input id=dc type=number min=1 value=${s.default_count}><button class=p onclick=sv()>Saqlash</button></div><div class=c>Hammaga xabar<textarea id=bm rows=3></textarea><button class=p onclick=bc()>Yuborish</button></div>`}};
+async function go(n){cur=n;$('#ap').hidden=false;$('#nv').innerHTML=Object.keys(P).map(k=>`<button class="${k==n?'on':''}" onclick="go('${k}')">${k}</button>`).join('');$('#v').innerHTML=await P[n]()}
+async function upl(){const f=$('#bf').files[0];if(!f)return alert('Fayl tanlang');const fd=new FormData();fd.append('file',f);fd.append('name',$('#bn').value);
+const r=await api('/banks',{method:'POST',body:fd});alert(r.added+" ta savol qo'shildi, "+r.skipped+" ta qator o'tkazildi");go('Banklar')}
+const tog=async(i,a)=>{await api('/banks/'+i,{method:'PATCH',json:{active:a}});go('Banklar')};
+const rn=async i=>{const n=prompt('Yangi nom');if(n){await api('/banks/'+i,{method:'PATCH',json:{name:n}});go('Banklar')}};
+const del=async i=>{if(confirm("Bank va uning savollari o'chiriladi")){await api('/banks/'+i,{method:'DELETE'});go('Banklar')}};
+async function sq(i){bk=i;const r=await api('/banks/'+i+'/questions');Q=Object.fromEntries(r.map(q=>[q.id,q]));
+$('#ql').innerHTML=`<div class=c>${r.map(q=>`<p><b>${E(q.text)}</b><br>✅ ${E(q.o0)}<br><small>${E(q.o1)} | ${E(q.o2)} | ${E(q.o3)}</small><br><button onclick="eQ(${q.id})">Tahrirlash</button> <button class=x onclick="dQ(${q.id})">O'chirish</button></p>`).join('')}</div>`}
+function eQ(i){eid=i;const q=Q[i];t.value=q.text;[0,1,2,3].forEach(k=>$('#o'+k).value=q['o'+k]);d.showModal()}
+async function saveQ(e){e.preventDefault();await api('/questions/'+eid,{method:'PUT',json:{text:t.value,o0:o0.value,o1:o1.value,o2:o2.value,o3:o3.value}});d.close();sq(bk)}
+const dQ=async i=>{if(confirm("Savol o'chiriladi")){await api('/questions/'+i,{method:'DELETE'});sq(bk)}};
+const sv=async()=>{await api('/settings',{method:'PUT',json:{default_count:+$('#dc').value}});alert('Saqlandi')};
+const bc=async()=>{if(!bm.value.trim()||!confirm('Hamma foydalanuvchiga yuborilsinmi?'))return;const r=await api('/broadcast',{method:'POST',json:{text:bm.value}});alert(r.sent+' ta yuborildi')};
+T?go(cur):$('#lg').hidden=false;
+</script></html>
