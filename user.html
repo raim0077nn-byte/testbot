@@ -26,7 +26,14 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;transi
 input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:8px;border-radius:4px;margin:26px 0 8px;background:linear-gradient(to right,var(--ink) var(--f,0%),var(--s2) var(--f,0%))}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:50%;background:var(--lime);border:3px solid var(--ink)}input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:var(--lime);border:3px solid var(--ink)}
 .ch{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:18px}.ch button{border:1.5px solid var(--ln);background:var(--sf);border-radius:30px;padding:8px 18px;font-weight:700}.ch .on{background:var(--lime);border-color:var(--lime);color:#101116}
-.seg{display:flex;gap:3px;margin:6px 0 14px}.seg i{flex:1;height:5px;border-radius:3px;background:var(--s2);transition:background .25s}.seg .ok{background:var(--ok)}.seg .bad{background:var(--bad)}.seg .cur{background:var(--ink)}
+.nv{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:6px;margin:14px 0 18px;max-height:138px;overflow-y:auto;padding:3px}
+.nv button{height:40px;border-radius:11px;background:var(--s2);color:var(--mut);font-weight:800;font-size:15px;font-variant-numeric:tabular-nums;transition:background .2s}
+.nv .ok{background:var(--ok);color:#101116}.nv .bad{background:var(--bad);color:#101116}
+.nv .cur{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}.nv .cur:not(.ok):not(.bad){background:var(--ink);color:var(--bg)}
+.qa{display:flex;align-items:center;gap:8px}.fin{background:var(--sf);border:1px solid var(--ln);border-radius:30px;padding:9px 16px;font-weight:800;font-size:14px;height:40px}
+.ic{display:inline-block;vertical-align:middle}svg.ic{width:1.1em;height:1.1em;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.cl svg.ic{width:18px;height:18px}.p:disabled{opacity:.4;cursor:default}.p svg.ic{margin:-3px 6px 0 0}
+.w .sk{font-size:12px;font-weight:800;color:var(--mut);letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px}
 .qh{display:flex;justify-content:space-between;align-items:center}
 .q{background:var(--sf);border:1px solid var(--ln);border-radius:26px;padding:22px 20px;font-size:20px;line-height:1.35;font-weight:700;letter-spacing:-.01em;margin:6px 0 16px}
 .o{display:flex;gap:14px;align-items:flex-start;width:100%;text-align:left;background:var(--sf);border:2px solid var(--ln);border-radius:18px;padding:14px;margin-bottom:10px;transition:border-color .2s,background .2s}
@@ -49,14 +56,15 @@ tg?.ready();tg?.expand();
 if((tg?.colorScheme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'))=='dark')document.documentElement.classList.add('d');
 const P=new URLSearchParams(location.search),dev=P.get('dev'),init=dev?'dev:'+dev:(tg?.initData||''),NM=tg?.initDataUnsafe?.user?.first_name||(dev?'Dev':"Do'st");
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),hue=s=>[...s].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7)%360;
-let A=0,R=[],B={},CB=0,BK=null;tg?.BackButton?.onClick(()=>BK&&BK());
+const I={x:'<svg class=ic viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',ok:'<svg class=ic viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',back:'<svg class=ic viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>'};
+let A=0,R=[],T=0,B={},CB=0,BK=null;tg?.BackButton?.onClick(()=>BK&&BK());
 const nav=f=>{BK=f;f?tg?.BackButton?.show():tg?.BackButton?.hide()};
 function toast(m){const t=$('#t');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',3500)}
 addEventListener('unhandledrejection',e=>toast(typeof e.reason=='string'?e.reason:'Xatolik yuz berdi'));
 async function api(p,j,f,m){const r=await fetch('/u'+p,{method:m||(j||f?'POST':'GET'),headers:f?{'X-Init':init}:{'X-Init':init,'Content-Type':'application/json'},body:f||(j?JSON.stringify(j):undefined)});
 const d=await r.json().catch(()=>({}));if(r.status==401)throw 'Botdagi tugma orqali qayta oching';if(!r.ok)throw d.detail||'Xatolik yuz berdi';return d}
 async function home(){nav(null);const d=await api('/banks');B=Object.fromEntries(d.banks.map(b=>[b.id,b]));
-const mine=d.banks.filter(b=>b.mine),pub=d.banks.filter(b=>!b.mine),row=b=>`<div class=row role=button tabindex=0 onclick="setup(${b.id})"><div class=tile style="background:hsl(${hue(b.name)} 80% 72%)">${E(b.name[0]?.toUpperCase())}</div><div class=t><b>${E(b.name)}</b><small>${b.n} ta savol</small></div>${b.mine?`<button class=x aria-label="O'chirish" onclick="event.stopPropagation();rm(${b.id})">✕</button>`:''}</div>`;
+const mine=d.banks.filter(b=>b.mine),pub=d.banks.filter(b=>!b.mine),row=b=>`<div class=row role=button tabindex=0 onclick="setup(${b.id})"><div class=tile style="background:hsl(${hue(b.name)} 80% 72%)">${E(b.name[0]?.toUpperCase())}</div><div class=t><b>${E(b.name)}</b><small>${b.n} ta savol</small></div>${b.mine?`<button class=x aria-label="O'chirish" onclick="event.stopPropagation();rm(${b.id})">${I.x}</button>`:''}</div>`;
 v.innerHTML=`<div class=s><div class=top><div class=av>${E(NM[0].toUpperCase())}</div><div><small>Salom</small><h1 style="font-size:22px">${E(NM)}</h1></div></div>
 <div class=stats><div class=st><small>Topshirilgan testlar</small><b>${d.stats.tests}</b></div><div class=st><small>O'rtacha natija</small><b>${d.stats.avg??0}%</b></div></div>
 <label class=drop><input type=file accept=".docx" hidden onchange="up(this)"><span class=ic><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg></span><span><b id=dt>Word fayl yuklash</b><small>Jadval: savol va 4 variant, birinchisi to'g'ri. Faylni botga yuborsangiz ham shu yerda chiqadi.</small></span></label>
@@ -66,7 +74,7 @@ async function up(i){const f=i.files[0];if(!f)return;$('#dt').textContent='Yukla
 try{const r=await api('/upload',null,fd);await home();hp('success');toast(r.n+" ta savol topildi");setup(r.id)}catch(e){i.value='';$('#dt').textContent='Word fayl yuklash';hp('error');throw e}}
 const rm=async i=>{if(confirm("Bu fayl o'chiriladi")){await api('/banks/'+i,null,null,'DELETE');home()}};
 function setup(id){nav(home);const b=B[id],n=b.n,def=Math.min(20,n),pre=[10,20,35,50].filter(x=>x<n).concat(n);CB=id;
-v.innerHTML=`<div class=s><button class=cl onclick=home() aria-label="Orqaga">←</button><h1 style="margin-top:18px">${E(b.name)}</h1><div class=m>${n} ta savoldan nechtasini topshirasiz?</div>
+v.innerHTML=`<div class=s><button class=cl onclick=home() aria-label="Orqaga">${I.back}</button><h1 style="margin-top:18px">${E(b.name)}</h1><div class=m>${n} ta savoldan nechtasini topshirasiz?</div>
 <div class=stp><button id=mn aria-label="Kamaytirish">−</button><input id=nm class=big type=number inputmode=numeric min=1 max=${n}><button id=pl aria-label="Ko'paytirish">+</button></div>
 <div class=m style="text-align:center">ta tasodifiy savol</div><input id=rg type=range min=1 max=${n} aria-label="Savollar soni"><div class=ch>${pre.map(x=>`<button data-v=${x}>${x==n?'Hammasi':x}</button>`).join('')}</div></div>
 <div class=bar><button id=st class=p></button></div>`;
@@ -75,16 +83,22 @@ rg.oninput=()=>set(rg.value);nm.onchange=()=>set(nm.value);mn.onclick=()=>{set(+
 document.querySelectorAll('.ch button').forEach(c=>c.onclick=()=>{set(c.dataset.v);hs()});st.onclick=()=>go(id,+nm.value);set(def)}
 async function go(b,n){A=(await api('/start',{bank_id:b,n})).aid;R=[];show(0)}
 const quit=()=>confirm("Testni tugatasizmi? Natija saqlanmaydi.")&&home();
-async function show(p){nav(quit);const d=await api(`/q/${A}/${p}`),last=p+1>=d.total;
-v.innerHTML=`<div class=s><div class=qh><small>Savol ${p+1} / ${d.total}</small><button class=cl onclick=quit() aria-label="Yopish">✕</button></div><div class=seg>${Array.from({length:d.total},(_,k)=>`<i class="${R[k]||(k==p?'cur':'')}"></i>`).join('')}</div><div class=q>${E(d.text)}</div>${d.options.map((o,i)=>`<button class=o onclick="pick(${p},${i})"><em>${'ABCD'[i]}</em><span>${E(o)}</span></button>`).join('')}</div>
-<div class=bar><button id=nx class=p hidden onclick="${last?'res()':`show(${p+1})`}">${last?"Natijani ko'rish":'Keyingisi'}</button></div>`;scrollTo(0,0)}
+const fin=()=>{const left=T-R.filter(Boolean).length;if(!left||confirm(`${left} ta savol javobsiz qoldi. Testni yakunlaysizmi?`))res()};
+async function show(p){nav(quit);const d=await api(`/q/${A}/${p}`),last=p+1>=d.total,ans=d.chosen!=null;T=d.total;if(ans)R[p]=d.chosen==d.right?'ok':'bad';
+const opt=(o,i)=>{const c=ans?(i==d.right?'ok':i==d.chosen?'bad':''):'';return`<button class="o ${c}" ${ans?'disabled':''} onclick="pick(${p},${i})"><em>${c=='ok'?I.ok:c=='bad'?I.x:'ABCD'[i]}</em><span>${E(o)}</span></button>`};
+v.innerHTML=`<div class=s><div class=qh><small>Savol ${p+1} / ${d.total}</small><div class=qa><button class=fin onclick=fin()>Yakunlash</button><button class=cl onclick=quit() aria-label="Yopish">${I.x}</button></div></div>
+<div class=nv>${Array.from({length:d.total},(_,k)=>`<button class="${R[k]||''} ${k==p?'cur':''}" onclick="show(${k})" aria-label="Savol ${k+1}">${k+1}</button>`).join('')}</div>
+<div class=q>${E(d.text)}</div>${d.options.map(opt).join('')}</div>
+<div class=bar><div class=bb><button class="p g2" ${p?'':'disabled'} onclick="show(${p-1})">${I.back}Orqaga</button><button class=p onclick="${last?'fin()':`show(${p+1})`}">${last?'Yakunlash':'Keyingisi'}</button></div></div>`;
+const nv=$('.nv');nv.querySelector('.cur').scrollIntoView({block:'nearest'});scrollTo(0,0)}
 async function pick(p,i){const o=[...document.querySelectorAll('.o')];if(o[0].disabled)return;o.forEach(b=>b.disabled=true);
-try{const r=await api('/a',{aid:A,pos:p,i}),good=i==r.right;o[r.right].classList.add('ok');o[r.right].firstChild.textContent='✓';if(!good){o[i].classList.add('bad');o[i].firstChild.textContent='✕'}
-R[p]=good?'ok':'bad';hp(good?'success':'error');document.querySelectorAll('.seg i')[p].className=R[p];$('#nx').hidden=false}catch(e){o.forEach(b=>b.disabled=false);throw e}}
-async function res(){nav(home);const r=await api('/result/'+A),pc=Math.round(100*r.score/r.total);hp(pc>=56?'success':'warning');
+try{const r=await api('/a',{aid:A,pos:p,i}),good=i==r.right;o[r.right].classList.add('ok');o[r.right].firstChild.innerHTML=I.ok;if(!good){o[i].classList.add('bad');o[i].firstChild.innerHTML=I.x}
+R[p]=good?'ok':'bad';hp(good?'success':'error');document.querySelectorAll('.nv button')[p].className=R[p]+' cur'}catch(e){o.forEach(b=>b.disabled=false);throw e}}
+async function res(){nav(home);const r=await api('/result/'+A),pc=Math.round(100*r.score/r.total),sk=r.skipped||0,bad=r.total-r.score-sk;hp(pc>=56?'success':'warning');
 v.innerHTML=`<div class=s style="text-align:center"><div class=m style="margin-top:10px">Natija</div><div class=rw><svg class=ring viewBox="0 0 128 128"><circle class=bg cx=64 cy=64 r=54 /><circle class=fg cx=64 cy=64 r=54 style="stroke:var(--${pc>=56?'ok':'bad'});stroke-dasharray:339.3;stroke-dashoffset:${339.3*(1-pc/100)}"/></svg><div class=rn><span>${pc}%</span><small>${r.score} / ${r.total}</small></div></div>
-<h1 style="font-size:26px">${pc>=86?"Zo'r natija!":pc>=56?'Yaxshi, davom eting':"Yana bir urinib ko'ring"}</h1><div class=m style="margin-top:6px">${r.total-r.score} ta xato</div></div>
-${r.wrong.length?'<h2>Xatolar</h2>'+r.wrong.map(w=>`<div class=w><b>${E(w.text)}</b><div class=ca>✓ ${E(w.correct)}</div></div>`).join(''):''}
+<h1 style="font-size:26px">${pc>=86?"Zo'r natija!":pc>=56?'Yaxshi, davom eting':"Yana bir urinib ko'ring"}</h1>
+<div class=stats style="margin-top:18px"><div class=st><small>To'g'ri</small><b style="color:var(--ok)">${r.score}</b></div><div class=st><small>Xato</small><b style="color:var(--bad)">${bad}</b></div></div>${sk?`<div class=m>${sk} ta savol javobsiz qoldi</div>`:''}</div>
+${r.wrong.length?'<h2>Xato va javobsiz savollar</h2>'+r.wrong.map(w=>`<div class=w>${w.skipped?'<div class=sk>Javobsiz</div>':''}<b>${E(w.text)}</b><div class=ca>${I.ok} ${E(w.correct)}</div></div>`).join(''):''}
 <div class=bar><div class=bb><button class="p g2" onclick="setup(${CB})">Yana test</button><button class=p onclick=home()>Bosh sahifa</button></div></div>`;scrollTo(0,0)}
 const qb=P.get('b');home().then(()=>{if(qb&&B[qb])setup(+qb)});
 </script></html>
