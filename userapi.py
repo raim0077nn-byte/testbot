@@ -60,6 +60,20 @@ async def question(aid: int, pos: int, u=Depends(user)):
         out["chosen"], out["right"] = p.index(ch), p.index(0)
     return out
 
+@r.get("/quiz/{aid}")
+async def quiz(aid: int, u=Depends(user)):
+    """Butun testni bitta so'rovda beradi (tez ishlashi uchun). To'g'ri javob faqat javob berilgan savollar uchun qaytadi."""
+    a = own(aid, u)
+    rows = db.q("SELECT q.text, q.o0, q.o1, q.o2, q.o3, aq.perm, aq.chosen FROM aq JOIN questions q ON q.id=aq.qid WHERE aq.attempt_id=%s ORDER BY aq.pos", aid)
+    out = []
+    for w in rows:
+        p = json.loads(w["perm"])
+        d = {"text": w["text"], "options": [w["o%d" % k] for k in p], "chosen": None, "right": None}
+        if w["chosen"] is not None:
+            d["chosen"], d["right"] = p.index(w["chosen"]), p.index(0)
+        out.append(d)
+    return {"total": a["total"], "q": out}
+
 @r.post("/a")
 async def answer(b: Ans, u=Depends(user)):
     own(b.aid, u)
