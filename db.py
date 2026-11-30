@@ -86,21 +86,32 @@ def init_db():
 init_db()
 
 def q(sql, *a):
+    """SELECT va INSERT ... RETURNING uchun. Natijani qaytaradi va COMMIT qiladi."""
     conn = get_conn()
     try:
         with conn.cursor(cursor_factory=RealDictCursor) as cur:
             cur.execute(sql, a)
-            return [dict(r) for r in cur.fetchall()]
+            rows = [dict(r) for r in cur.fetchall()] if cur.description else []
+        conn.commit()  # avval commit yo'q edi -> INSERT ... RETURNING bekor bo'lib ketardi
+        return rows
+    except Exception:
+        conn.rollback()
+        raise
     finally:
         put_conn(conn)
 
 def x(sql, *a):
+    """INSERT/UPDATE/DELETE uchun. RETURNING bo'lsa birinchi ustunni qaytaradi."""
     conn = get_conn()
     try:
         with conn.cursor() as cur:
             cur.execute(sql, a)
-            conn.commit()
-            return cur.lastrowid if hasattr(cur, 'lastrowid') else (cur.fetchone()[0] if cur.rowcount > 0 and 'RETURNING' in sql.upper() else None)
+            res = cur.fetchone()[0] if cur.description else None
+        conn.commit()
+        return res
+    except Exception:
+        conn.rollback()
+        raise
     finally:
         put_conn(conn)
 
@@ -117,21 +128,24 @@ def new_attempt(tg, bid, n):
     qs = qs[: n or len(qs)]
     if not qs:
         return None
-    aid = q("INSERT INTO attempts(tg_id, bank_id, total) VALUES(%s, %s, %s) RETURNING id", tg, bid, len(qs))[0]["id"]
-
     conn = get_conn()
     try:
         with conn.cursor() as cur:
+            cur.execute("INSERT INTO attempts(tg_id, bank_id, total) VALUES(%s, %s, %s) RETURNING id", (tg, bid, len(qs)))
+            aid = cur.fetchone()[0]
             rows = []
             for i, r in enumerate(qs):
                 p = [0, 1, 2, 3]
                 random.shuffle(p)
                 rows.append((aid, i, r["id"], json.dumps(p)))
             cur.executemany("INSERT INTO aq(attempt_id, pos, qid, perm) VALUES(%s, %s, %s, %s)", rows)
-            conn.commit()
+        conn.commit()
+        return aid
+    except Exception:
+        conn.rollback()
+        raise
     finally:
         put_conn(conn)
-    return aid
 
 def import_docx(data, name, filename, owner=None):
     from docparse import parse_docx
@@ -149,13 +163,17 @@ def import_docx(data, name, filename, owner=None):
     if not rows:
         raise ValueError("Savol topilmadi. Jadval kerak: savol va 4 variant, birinchisi to'g'ri javob")
 
-    bid = q("INSERT INTO banks(name, owner) VALUES(%s, %s) RETURNING id", ((name or filename.rsplit(".", 1)[0]).strip() or "Test")[:80], owner)[0]["id"]
-
+    bank_name = ((name or filename.rsplit(".", 1)[0]).strip() or "Test")[:80]
     conn = get_conn()
     try:
         with conn.cursor() as cur:
+            cur.execute("INSERT INTO banks(name, owner) VALUES(%s, %s) RETURNING id", (bank_name, owner))
+            bid = cur.fetchone()[0]
             cur.executemany("INSERT INTO questions(bank_id, text, o0, o1, o2, o3) VALUES(%s, %s, %s, %s, %s, %s)", [(bid, *r) for r in rows])
-            conn.commit()
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
     finally:
         put_conn(conn)
     return bid, len(rows), skipped
