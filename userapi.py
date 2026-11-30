@@ -54,7 +54,11 @@ async def question(aid: int, pos: int, u=Depends(user)):
     if not row:
         raise HTTPException(404)
     p = json.loads(row[0]["perm"])
-    return {"total": a["total"], "text": row[0]["text"], "options": [row[0]["o%d" % k] for k in p]}
+    ch = db.q("SELECT chosen FROM aq WHERE attempt_id=%s AND pos=%s", aid, pos)[0]["chosen"]
+    out = {"total": a["total"], "text": row[0]["text"], "options": [row[0]["o%d" % k] for k in p], "chosen": None, "right": None}
+    if ch is not None:  # oldin javob berilgan bo'lsa, orqaga qaytganda holatni qaytaramiz
+        out["chosen"], out["right"] = p.index(ch), p.index(0)
+    return out
 
 @r.post("/a")
 async def answer(b: Ans, u=Depends(user)):
@@ -72,8 +76,8 @@ async def answer(b: Ans, u=Depends(user)):
 async def result(aid: int, u=Depends(user)):
     a = own(aid, u)
     db.x("UPDATE attempts SET done=1 WHERE id=%s", aid)
-    wrong = db.q("SELECT q.text, q.o0 AS correct FROM aq JOIN questions q ON q.id=aq.qid WHERE aq.attempt_id=%s AND aq.chosen!=0 ORDER BY aq.pos", aid)
-    return {"score": a["score"], "total": a["total"], "wrong": wrong}
+    wrong = db.q("SELECT q.text, q.o0 AS correct, (aq.chosen IS NULL) AS skipped FROM aq JOIN questions q ON q.id=aq.qid WHERE aq.attempt_id=%s AND (aq.chosen IS NULL OR aq.chosen!=0) ORDER BY aq.pos", aid)
+    return {"score": a["score"], "total": a["total"], "wrong": wrong, "skipped": sum(1 for w in wrong if w["skipped"])}
 
 @r.post("/upload")
 async def upload(file: UploadFile = File(...), u=Depends(user)):
