@@ -1,4 +1,4 @@
-import io, json, os, random
+import io, json, logging, os, random
 from aiogram import F, Router
 from aiogram.filters import Command, CommandStart
 from aiogram.types import InlineKeyboardButton as Btn, InlineKeyboardMarkup as KB, WebAppInfo
@@ -49,16 +49,9 @@ async def pick(c):
 @r.callback_query(F.data.startswith("s:"))
 async def begin(c):
     _, bid, n = c.data.split(":")
-    qs = db.q("SELECT id FROM questions WHERE bank_id=%s", int(bid))
-    random.shuffle(qs)
-    qs = qs[: int(n) or len(qs)]
-    if not qs:
+    aid = db.new_attempt(c.from_user.id, int(bid), int(n))
+    if not aid:
         return await c.answer("Savollar yo'q", show_alert=True)
-    aid = db.x("INSERT INTO attempts(tg_id,bank_id,total) VALUES(%s,%s,%s)", c.from_user.id, int(bid), len(qs))
-    for i, qq in enumerate(qs):
-        p = [0, 1, 2, 3]
-        random.shuffle(p)  # o0 = to'g'ri javob; joyi har safar aralashadi
-        db.x("INSERT INTO aq(attempt_id,pos,qid,perm) VALUES(%s,%s,%s,%s)", aid, i, qq["id"], json.dumps(p))
     await show(c.message, aid, 0)
     await c.answer()
 
@@ -120,6 +113,9 @@ async def doc(m):
         bid, n, _ = db.import_docx(buf.getvalue(), "", d.file_name, m.from_user.id)
     except ValueError as e:
         return await m.answer(str(e))
+    except Exception:
+        logging.exception("import_docx xatosi")
+        return await m.answer("Faylni saqlashda xatolik yuz berdi. Keyinroq urinib ko'ring.")
     url = os.getenv("WEBAPP_URL", "")
     btn = Btn(text="Testni boshlash", web_app=WebAppInfo(url=f"{url.rstrip('/')}/app?b={bid}")) if url.startswith("https") else Btn(text="Testni boshlash", callback_data=f"b:{bid}")
     await m.answer(f"{n} ta savol topildi. Test tayyor, Mini App ichida ham ko'rinadi.", reply_markup=KB(inline_keyboard=[[btn]]))
